@@ -193,6 +193,48 @@ function channelList() {
 /* 去掉实体名前缀的节点名和 "1." 式序号（"10-ch ... 1.10通道总功率" → "10通道总功率"） */
 const cleanName = (name) => displayName(name).replace(/^\d+\./, '');
 
+/* ---------- 维护面板名称清洗 ----------
+ * 诊断类实体名常带设备名前缀，两种形态："10-ch-monitor-v33 IP Address"（带空格）
+ * 和 "10-ch-monitor-v33重启"（直接拼中文）。前缀 = 含 -/_ 的首段 token，
+ * 在诊断/其它组实体中出现 ≥2 次才认定，避免误伤 BL0906 这类有意义的芯片前缀。
+ * 再去掉 "1." 序号，并把常见英文诊断名映射为中文。 */
+const MAINT_NAME_CN = {
+  'WiFi Signal dB': 'WiFi 信号 (dBm)',
+  'WiFi Signal Percent': 'WiFi 信号 (%)',
+  'Connected SSID': 'WiFi SSID',
+  'Connected BSSID': 'WiFi BSSID',
+  'IP Address': 'IP 地址',
+  'Mac Wifi Address': 'MAC 地址',
+  'DNS Address': 'DNS 服务器',
+  'ESPHome Version': 'ESPHome 版本',
+  'ESPHome Project Version': '固件版本',
+  'Uptime Sensor': '运行时间',
+  'Restart': '重启',
+  'Factory Reset': '恢复出厂设置',
+};
+let maintPrefix = null; // null=未检测；检测在首次渲染时实体可能未收全，空结果需在后续渲染重试
+function maintName(name) {
+  if (!maintPrefix) {
+    const tally = new Map();
+    for (const e of ents.values()) {
+      const g = e.sorting_group || '';
+      if (!/^(系统)?诊断$/.test(g) && g !== '其它' && g !== 'Miscellaneous') continue;
+      const m = String(e.name).match(/^([a-z0-9][a-z0-9]*[-_][\w-]*)(?=\s|[\u4e00-\u9fff])/i);
+      if (m) tally.set(m[1], (tally.get(m[1]) || 0) + 1);
+    }
+    for (const [t, n] of tally) if (n >= 2 && t.length > (maintPrefix || '').length) maintPrefix = t;
+    if (!maintPrefix) maintPrefix = '';
+  }
+  let s = displayName(name);
+  if (maintPrefix) {
+    s = s.replace(new RegExp('^' + maintPrefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=\\s|[\\u4e00-\\u9fff])'), '');
+  }
+  s = s.replace(/^\s+/, '').replace(/^\d+\./, '');
+  return MAINT_NAME_CN[s] || s;
+}
+/* 瞬时型开关（重启/恢复出厂）：本质是动作不是状态，渲染成按钮 */
+const MOMENTARY_RE = /重启|恢复出厂|restart|factory|reboot/i;
+
 /* ---------- 确认弹窗 ---------- */
 let modalResolve = null;
 function confirmAction(msg) {
@@ -218,7 +260,7 @@ function onSwitchChange(ent, input) {
   const apply = () => post('/switch/' + enc(ent.name) + '/' + (want ? 'turn_on' : 'turn_off'));
   if (want && DANGER_RE.test(ent.name)) {
     input.checked = false; // 先回弹，确认后再置位
-    confirmAction('确认执行「' + displayName(ent.name) + '」？该操作会影响设备运行。').then((ok) => {
+    confirmAction('确认执行「' + maintName(ent.name) + '」？该操作会影响设备运行。').then((ok) => {
       if (ok) { input.checked = true; apply(); }
     });
   } else {
@@ -234,10 +276,21 @@ function pressButton(ent, btn) {
     setTimeout(() => { btn.disabled = false; btn.textContent = '执行'; }, 1200);
   };
   if (DANGER_RE.test(ent.name)) {
-    confirmAction('确认执行「' + displayName(ent.name) + '」？该操作不可撤销。').then((ok) => { if (ok) run(); });
+    confirmAction('确认执行「' + maintName(ent.name) + '」？该操作不可撤销。').then((ok) => { if (ok) run(); });
   } else {
     run();
   }
+}
+
+/* 瞬时型开关按按钮处理：turn_on 触发动作，设备执行后自动回位 */
+function pressMomentary(ent, btn) {
+  const run = () => {
+    post('/switch/' + enc(ent.name) + '/turn_on');
+    btn.disabled = true;
+    btn.textContent = '已发送';
+    setTimeout(() => { btn.disabled = false; btn.textContent = '执行'; }, 1200);
+  };
+  confirmAction('确认执行「' + maintName(ent.name) + '」？该操作会影响设备运行。').then((ok) => { if (ok) run(); });
 }
 
 /* ---------- 渲染 ---------- */
@@ -366,12 +419,83 @@ function renderChannels() {
   }
 }
 
+// OTA 固件上传面板（持久 DOM：renderMaint 重复执行时保留文件选择/进度状态）
+let otaPanelEl = null;
+function otaPanel() {
+  if (otaPanelEl) return otaPanelEl;
+  const p = el('div', 'ota-block');
+  p.append(el('div', 'ota-block-label', '固件更新 (OTA)'));
+  const row = el('div', 'ota-row');
+  const file = el('input');
+  file.type = 'file';
+  file.accept = '.bin';
+  const btn = el('button', 'btn', '上传');
+  btn.disabled = true;
+  const bar = el('div', 'ota-bar');
+  bar.append(el('i'));
+  const hint = '选择固件 .bin 文件，上传成功后设备自动重启';
+  const msg = el('span', 'ota-msg', hint);
+  const reset = (text) => {
+    bar.firstChild.style.width = '0';
+    bar.classList.remove('on');
+    file.disabled = false;
+    msg.textContent = text || hint;
+  };
+  file.addEventListener('change', () => {
+    btn.disabled = !file.files.length;
+    reset(file.files.length ? '已选择：' + file.files[0].name : hint);
+  });
+  btn.addEventListener('click', () => {
+    const f = file.files[0];
+    if (!f) return;
+    const fd = new FormData();
+    fd.append('update', f, f.name);
+    bar.classList.add('on');
+    btn.disabled = true;
+    file.disabled = true;
+    msg.textContent = '上传中 0%';
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/update');
+    xhr.upload.addEventListener('progress', (ev) => {
+      if (!ev.lengthComputable) return;
+      const pct = Math.round((ev.loaded / ev.total) * 100);
+      bar.firstChild.style.width = pct + '%';
+      msg.textContent = '上传中 ' + pct + '%';
+    });
+    xhr.addEventListener('load', () => {
+      if (xhr.status === 200 && /successful/i.test(xhr.responseText)) {
+        bar.firstChild.style.width = '100%';
+        msg.textContent = '上传成功，设备正在重启…';
+        file.disabled = false;
+        btn.disabled = true;
+      } else if (xhr.status === 404) {
+        reset('设备固件未启用网页 OTA（yaml 需要 ota: - platform: web_server）');
+      } else {
+        reset('更新失败：' + (xhr.responseText || 'HTTP ' + xhr.status));
+      }
+    });
+    xhr.addEventListener('error', () => {
+      // 设备写入成功会立刻重启并断开连接，多数"错误"其实是重启
+      reset('连接中断（设备可能已在重启，请稍后刷新页面）');
+    });
+    xhr.send(fd);
+  });
+  row.append(file, btn);
+  p.append(row, bar, msg);
+  otaPanelEl = p;
+  return p;
+}
+
 function renderMaint() {
   // 正在拖动滑条时跳过重建，避免打断操作（松手后下一次渲染会刷新）
   const active = document.activeElement;
   if (refs.maint.contains(active) && active.type === 'range') return;
 
-  const all = [...inGroup('诊断'), ...inGroup('其它')];
+  // 分组名兼容：诊断/系统诊断（3x6），其它/Miscellaneous
+  const all = [
+    ...entsOf((g) => /^(系统)?诊断$/.test(g)),
+    ...entsOf((g) => /^(其它|Miscellaneous)$/.test(g)),
+  ];
   const calibs = calibrationEnts();
   const switches = all.filter((e) => e.domain === 'switch');
   const buttons = all.filter((e) => e.domain === 'button');
@@ -387,12 +511,17 @@ function renderMaint() {
     return p;
   };
 
-  if (switches.length || buttons.length) {
+  // 瞬时开关（重启/恢复出厂）按动作按钮渲染并排在最后；普通按钮按名称自然排序
+  const momentary = switches.filter((e) => MOMENTARY_RE.test(e.name));
+  const toggles = switches.filter((e) => !MOMENTARY_RE.test(e.name));
+  const sortedButtons = [...buttons].sort((a, b) => collator.compare(a.name, b.name));
+
+  if (toggles.length || buttons.length || momentary.length) {
     const p = panel('操作');
     const grid = el('div', 'op-grid');
-    for (const e of switches) {
+    for (const e of toggles) {
       const tile = el('div', 'mtile');
-      tile.append(el('span', 'mtile-name', displayName(e.name)));
+      tile.append(el('span', 'mtile-name', maintName(e.name)));
       const lab = el('label', 'sw');
       const input = el('input');
       input.type = 'checkbox';
@@ -402,11 +531,19 @@ function renderMaint() {
       tile.append(lab);
       grid.append(tile);
     }
-    for (const e of buttons) {
+    for (const e of sortedButtons) {
       const tile = el('div', 'mtile');
-      tile.append(el('span', 'mtile-name', displayName(e.name)));
+      tile.append(el('span', 'mtile-name', maintName(e.name)));
       const btn = el('button', 'btn' + (DANGER_RE.test(e.name) ? ' warn' : ''), '执行');
       btn.addEventListener('click', () => pressButton(e, btn));
+      tile.append(btn);
+      grid.append(tile);
+    }
+    for (const e of momentary) {
+      const tile = el('div', 'mtile');
+      tile.append(el('span', 'mtile-name', maintName(e.name)));
+      const btn = el('button', 'btn warn', '执行');
+      btn.addEventListener('click', () => pressMomentary(e, btn));
       tile.append(btn);
       grid.append(tile);
     }
@@ -414,30 +551,35 @@ function renderMaint() {
     box.append(p);
   }
 
-  if (numbers.length) {
-    const p = panel('设置');
-    for (const e of numbers) {
-      const row = el('div', 'mrow');
-      row.append(el('span', 'mname', displayName(e.name)));
-      const val = el('span', 'nval', String(e.state != null ? e.state : '--'));
-      const min = Number(e.min_value ?? 0);
-      const max = Number(e.max_value ?? 100);
-      const input = el('input');
-      input.type = 'range';
-      input.min = min;
-      input.max = max;
-      input.step = Number(e.step ?? 1);
-      input.value = Number(e.value ?? min);
-      const show = () => { val.textContent = input.value + (e.uom ? ' ' + e.uom : ''); };
-      input.addEventListener('input', show);
-      input.addEventListener('change', () => {
-        post('/number/' + enc(e.name) + '/set?value=' + input.value);
-      });
-      row.append(val, input);
-      p.append(row);
-    }
-    box.append(p);
+  // 设置 + 固件更新合并为一个面板（左滑条右上传，窄屏自动堆叠）
+  // 左右列顶部各放一个小标签（样式一致），使两侧卡片行同线对齐
+  const sp = panel('设置与固件更新');
+  const cols = el('div', 'set-grid');
+  const left = el('div', 'set-col');
+  left.append(el('div', 'ota-block-label', '参数设置'));
+  for (const e of numbers) {
+    const row = el('div', 'mrow');
+    row.append(el('span', 'mname', maintName(e.name)));
+    const val = el('span', 'nval', String(e.state != null ? e.state : '--'));
+    const min = Number(e.min_value ?? 0);
+    const max = Number(e.max_value ?? 100);
+    const input = el('input');
+    input.type = 'range';
+    input.min = min;
+    input.max = max;
+    input.step = Number(e.step ?? 1);
+    input.value = Number(e.value ?? min);
+    const show = () => { val.textContent = input.value + (e.uom ? ' ' + e.uom : ''); };
+    input.addEventListener('input', show);
+    input.addEventListener('change', () => {
+      post('/number/' + enc(e.name) + '/set?value=' + input.value);
+    });
+    row.append(val, input);
+    left.append(row);
   }
+  cols.append(left, otaPanel());
+  sp.append(cols);
+  box.append(sp);
 
   if (infos.length) {
     const p = panel('信息');
@@ -445,7 +587,7 @@ function renderMaint() {
     for (const e of infos) {
       const tile = el('div', 'itile');
       tile.title = e.name;
-      tile.append(el('span', 'itile-label', displayName(e.name)));
+      tile.append(el('span', 'itile-label', maintName(e.name)));
       tile.append(el('b', 'itile-val', String(e.state != null ? e.state : '--')));
       grid.append(tile);
     }

@@ -365,6 +365,7 @@ details.fold[open] > summary::before { transform: rotate(90deg); }
   justify-content: space-between;
   align-items: center;
   gap: 10px;
+  min-height: 50px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -381,6 +382,83 @@ details.fold[open] > summary::before { transform: rotate(90deg); }
   -webkit-box-orient: vertical;
   white-space: normal;
   overflow-wrap: anywhere;
+}
+/* 设置 + 固件更新合并面板：左滑条右上传，窄屏自动堆叠 */
+.set-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 10px 28px;
+  align-items: start;
+}
+.set-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ota-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.ota-block-label {
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+/* OTA 固件上传（背景块与 .mtile 一致） */
+.ota-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-height: 50px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+.ota-row input[type='file'] {
+  color: var(--text-soft);
+  font-size: 0.8rem;
+  min-width: 0;
+  flex: 1 1 180px;
+  cursor: pointer;
+}
+.ota-row input[type='file']::file-selector-button {
+  background: var(--surface2);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 6px 12px;
+  margin-right: 8px;
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.ota-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  display: none;
+}
+.ota-bar.on { display: block; }
+.ota-bar i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--accent);
+  transition: width 0.2s;
+}
+.ota-msg {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.76rem;
+  color: var(--muted);
 }
 .info-grid {
   display: grid;
@@ -412,13 +490,17 @@ details.fold[open] > summary::before { transform: rotate(90deg); }
   word-break: break-all;
 }
 
-/* 维护行（设置滑条用） */
+/* 维护行（设置滑条用，背景块与 .mtile 一致） */
 .mrow {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 10px 12px;
-  padding: 2px 0;
+  min-height: 50px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 12px;
 }
 .mname { flex: 1 1 auto; font-size: 0.88rem; min-width: 120px; }
 
