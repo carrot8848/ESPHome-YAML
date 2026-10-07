@@ -1,74 +1,84 @@
-# ESPHome 参考配置
+# ESPHome Reference Configurations
 
-本仓库提供电量计量模块等产品的 ESPHome 参考 YAML 配置。驱动组件本身（BL0906/BL0910 外部组件）在独立仓库：[bl0906_carrot8848](https://github.com/carrot8848/bl0906_carrot8848)，组件安装与配置项说明见其 README。
+> Languages: **English** | [简体中文](README_zh.md)
 
-<p align="center">
-  <img src="docs/modules-overview.png" width="420" alt="电量计量模块产品全图">
-</p>
-
-## 产品与配置
-
-| 产品 | 芯片 | 外形尺寸 | 参考配置 | 购买 |
-|------|------|---------|---------|------|
-| 6 通道电量计量模块 | BL0906 | 101×50×23 mm | [6-ch-monitor-3.0](6-ch-monitor-3.0/) | [淘宝购买](https://item.taobao.com/item.htm?id=793797215362) |
-| 10 通道电量计量模块 | BL0910 | 123×50×23 mm | [10-ch-monitor-3.0](10-ch-monitor-3.0/) | [淘宝购买](https://item.taobao.com/item.htm?id=999413514343) |
-| 16 通道电量计量模块 | BL0906 + BL0910 | 120×55×23 mm | [16-ch-monitor-3.0](16-ch-monitor-3.0/) | [淘宝购买](https://item.taobao.com/item.htm?id=999413514343) |
-| 3×6 通道电量计量模块 | BL0906 ×3 | 105×50×36 mm | [3x6ch-monitor-2.0](3x6ch-monitor-2.0/) | [淘宝购买](https://item.taobao.com/item.htm?id=971222114086) |
-
-表中尺寸均不包含凸起部分。
-
-### 模块供电
-
-电源电压：85-305V
-电网频率：50-60Hz
-
-### 计量精度
-
-每通道通过专用设备按0.1%误差校准，算上互感器线性度误差，整体误差在1%以内。
-
-### 量程范围
-
-2000:1互感器每通道最大125A电流，如需测量更大电流，需更换大变比互感器。
-
-## 界面预览
-
-6 通道模块 Web 界面：
+This repository provides reference ESPHome YAML configurations for products such as the power & energy meter modules. The driver component itself (the BL0906/BL0910 external component) lives in a separate repository: [bl0906_carrot8848](https://github.com/carrot8848/bl0906_carrot8848) — see its README for component installation and configuration options.
 
 <p align="center">
-  <img src="docs/6-ch-monitor/dashboard-6ch.webp" width="600" alt="6 通道模块 Web 界面预览">
+  <img src="docs/modules-overview.png" width="420" alt="Power & energy meter modules overview">
 </p>
 
-## 使用方法
+## Products & Configurations
 
-仓库中的yaml文件直接使用即可，可根据实际情况修改部分配置。
+| Product | Chip | Dimensions | Reference Config | Purchase |
+|---------|------|------------|------------------|----------|
+| 6-channel energy meter | BL0906 | 101×50×23 mm | [6-ch-monitor-3.0](6-ch-monitor-3.0/) | [Taobao](https://item.taobao.com/item.htm?id=793797215362) |
+| 10-channel energy meter | BL0910 | 123×50×23 mm | [10-ch-monitor-3.0](10-ch-monitor-3.0/) | [Taobao](https://item.taobao.com/item.htm?id=999413514343) |
+| 16-channel energy meter | BL0906 + BL0910 | 120×55×23 mm | [16-ch-monitor-3.0](16-ch-monitor-3.0/) | [Taobao](https://item.taobao.com/item.htm?id=999413514343) |
+| 3×6-channel energy meter | BL0906 ×3 | 105×50×36 mm | [3x6ch-monitor-2.0](3x6ch-monitor-2.0/) | [Taobao](https://item.taobao.com/item.htm?id=971222114086) |
 
-## 安装注意事项
-1. 根据图片中的火线零线位置给模块供电，推荐0.5-1平方线，此处同时采集电网电压。
-2. 互感器上标有电流方向，如果套反了功率为负。
-3. 标配互感器最大可测量20A电流，高于此电流需升级大号互感器。最大可穿过4平方常用单股硬线。空气开关下方如果有并线的情况标配互感器是穿不过去的，需要升级大号互感器。
-4. 电流互感器严禁开路！如果开路，1次侧如果有电流流过，2次侧开路两端会产生高压！
-5. 开口互感器精度比穿心式低，体积较大，小电箱慎重选择。
-6. 由于涉电维修安装，务必确保操作人员持有电工类作业资质并采取必要的断电、绝缘防护措施。
+Dimensions above exclude protrusions.
 
-## 其他配置
+### Power Supply
 
-| 目录 | 说明 |
-|------|------|
-| [ESP32-eth](ESP32-eth/) | ESP32 以太网 |
-| [PZEM_adapter](PZEM_adapter/) | PZEM 电能表 |
-| [Smart-Plug-01](Smart-Plug-01/) / [Smart-Plug-02](Smart-Plug-02/) | 智能插座 |
-| [UPS-fan-controller](UPS-fan-controller/) | UPS 风扇控制 |
+- Supply voltage: 85–305 V AC
+- Mains frequency: 50–60 Hz
 
-## 许可证
+### Metering Accuracy
 
-本仓库的 YAML 配置与文档以 [PolyForm Noncommercial 1.0.0](LICENSE) 协议发布：
+Each channel is calibrated with dedicated equipment to 0.1% error; overall error is within 1% including CT linearity.
 
-- **允许**：个人使用、学习、研究，以及在自己的非商业 ESPHome 项目中使用
-- **禁止**：任何商业用途，包括将配置集成到对外销售的产品中；商业授权请联系作者
-- 驱动组件（预编译库）另有许可，见 [bl0906_carrot8848](https://github.com/carrot8848/bl0906_carrot8848) 仓库说明
+### Measurement Range
 
-以上为中文摘要，具体条款以 [LICENSE](LICENSE)（英文原文）为准。
+With a 2000:1 CT, up to 125 A per channel. For larger currents, a higher-ratio CT is required.
 
-固件基于 [ESPHome](https://github.com/esphome/esphome) 构建，其 C++ 运行时以 GPLv3 发布，源码可从 ESPHome 官方仓库获取。
+## Web UI Preview
+
+Web dashboard of the 6-channel module:
+
+<p align="center">
+  <img src="docs/6-ch-monitor/dashboard-6ch.webp" width="600" alt="6-channel module web dashboard preview">
+</p>
+
+## Usage
+
+Use the YAML files in this repository as-is; modify parts of the configuration to suit your setup.
+
+## User Guide
+
+For detailed installation & wiring, CT selection, first-time provisioning, Home Assistant integration, and FAQ, see:
+
+- English: [docs/product-guide.md](docs/product-guide.md)
+- 中文版：[docs/产品使用指南.md](docs/产品使用指南.md)
+
+## Installation Precautions
+
+1. Power the module according to the line/neutral positions shown in the image; 0.5–1 mm² wire recommended. Mains voltage is sampled at this same connection.
+2. CTs are marked with the current direction — if clipped backwards, power reads negative.
+3. The standard CT measures up to 20 A; upgrade to a larger CT for higher currents. It fits up to 4 mm² common single-strand solid wire. If conductors are bundled under a breaker, the standard CT will not fit — upgrade to a larger CT.
+4. Never open-circuit a CT! If current flows in the primary while the secondary is open, a dangerous high voltage appears across the open secondary terminals!
+5. Split-core CTs are less accurate than through-core types and physically larger; choose carefully for small distribution boxes.
+6. Installation involves live electrical work — make sure the operator holds the proper electrical work qualification and takes power-off and insulation precautions.
+
+## Other Configurations
+
+| Directory | Description |
+|-----------|-------------|
+| [ESP32-eth](ESP32-eth/) | ESP32 Ethernet |
+| [PZEM_adapter](PZEM_adapter/) | PZEM energy meters |
+| [Smart-Plug-01](Smart-Plug-01/) / [Smart-Plug-02](Smart-Plug-02/) | Smart plugs |
+| [UPS-fan-controller](UPS-fan-controller/) | UPS fan control |
+
+## License
+
+The YAML configurations and documentation in this repository are released under the [PolyForm Noncommercial 1.0.0](LICENSE) license:
+
+- **Allowed**: personal use, learning, research, and use in your own non-commercial ESPHome projects
+- **Not allowed**: any commercial use, including integrating the configurations into products sold to others; for commercial licensing, contact the author
+- The driver component (prebuilt library) is licensed separately — see the [bl0906_carrot8848](https://github.com/carrot8848/bl0906_carrot8848) repository
+
+The above is a summary; the full terms are governed by the [LICENSE](LICENSE) file.
+
+The firmware is built on [ESPHome](https://github.com/esphome/esphome), whose C++ runtime is released under GPLv3; source code is available from the official ESPHome repository.
 
 Copyright (c) 2026 carrot8848. All rights reserved.
