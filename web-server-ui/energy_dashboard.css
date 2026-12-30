@@ -134,6 +134,24 @@ h1 { margin: 0; font-size: 1.3rem; font-weight: 650; letter-spacing: 0.2px; }
   transition: color 0.15s, border-color 0.15s;
 }
 .theme-btn:hover { color: var(--accent); border-color: var(--accent); }
+.lang-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  color: var(--muted);
+  font-family: var(--font);
+  font-size: 0.78rem;
+  font-weight: 650;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+}
+.lang-btn:hover { color: var(--accent); border-color: var(--accent); }
 
 /* ===== 通用卡片 ===== */
 .card {
