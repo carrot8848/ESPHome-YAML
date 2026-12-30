@@ -1,7 +1,10 @@
 # Power & Energy Meter Module User Guide
 
 > This guide is compiled from the product README and customer communication records. It covers safety precautions, installation & wiring, CT selection, first-time provisioning, and Home Assistant integration.
+>
 > 中文版（原始定稿）：[产品使用指南.md](产品使用指南.md)
+>
+> Repository: [github.com/carrot8848/ESPHome-YAML](https://github.com/carrot8848/ESPHome-YAML)
 
 ## 1. Product Overview
 

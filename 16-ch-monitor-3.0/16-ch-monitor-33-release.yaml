@@ -1196,6 +1196,7 @@ sensor:
     id: total_power_combined
     icon: "mdi:flash"
     device_class: power
+    state_class: measurement
     unit_of_measurement: "W"
     accuracy_decimals: 2
     lambda: return id(bl0906_power_sum).state + id(bl0910_power_sum).state;
